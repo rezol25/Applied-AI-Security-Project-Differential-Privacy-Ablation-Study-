@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DP vs Accuracy — Research Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;1,400&display=swap');
+
+:root {
+  --bg: #060b12;
+  --surface: #0c1420;
+  --surface2: #101c2e;
+  --border: #162030;
+  --border2: #1e2f45;
+  --blue: #4d9fff;
+  --blue-glow: rgba(77,159,255,0.12);
+  --amber: #f0b840;
+  --red: #ff4d6a;
+  --green: #3ddc84;
+  --purple: #a78bfa;
+  --text: #c8d8f0;
+  --text-dim: #7090b0;
+  --text-muted: #3a5570;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.page { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+.topbar {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+  margin-bottom: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.logo {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--blue);
+  opacity: 0.9;
+}
+.divider-v { width: 1px; height: 20px; background: var(--border2); }
+.topbar-title {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  display: inline-block;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.topbar-right {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.hero { margin-bottom: 48px; }
+.hero-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--blue);
+  opacity: 0.7;
+  margin-bottom: 14px;
+}
+.hero h1 {
+  font-family: var(--mono);
+  font-size: clamp(22px, 3.5vw, 36px);
+  font-weight: 700;
+  color: #ddeeff;
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+.hero h1 em { color: var(--blue); font-style: normal; }
+.hero-desc {
+  max-width: 640px;
+  font-size: 14px;
+  color: var(--text-dim);
+  line-height: 1.7;
+  border-left: 2px solid var(--border2);
+  padding-left: 16px;
+}
+.hero-desc strong { color: var(--text); font-weight: 600; }
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 36px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.kpi::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.kpi.blue::after  { background: var(--blue); }
+.kpi.red::after   { background: var(--red); }
+.kpi.amber::after { background: var(--amber); }
+.kpi.green::after { background: var(--green); }
+.kpi-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.kpi-val {
+  font-family: var(--mono);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.kpi.blue  .kpi-val { color: var(--blue); }
+.kpi.red   .kpi-val { color: var(--red); }
+.kpi.amber .kpi-val { color: var(--amber); }
+.kpi.green .kpi-val { color: var(--green); }
+.kpi-sub { font-size: 11px; color: var(--text-muted); }
+
+.section-hd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.section-hd h2 {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.section-hd::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.section { margin-bottom: 40px; }
+
+.chart-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 28px 24px 20px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 36px;
+}
+.chart-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 5%, var(--blue) 40%, transparent 95%);
+  opacity: 0.4;
+}
+.chart-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.chart-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #ddeeff;
+}
+.chart-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.chart-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 3px;
+}
+.badge-blue  { background: rgba(77,159,255,0.12); color: var(--blue);  border: 1px solid rgba(77,159,255,0.25); }
+.badge-amber { background: rgba(240,184,64,0.10); color: var(--amber); border: 1px solid rgba(240,184,64,0.25); }
+.badge-green { background: rgba(61,220,132,0.10); color: var(--green); border: 1px solid rgba(61,220,132,0.25); }
+
+#svg-chart { width: 100%; display: block; }
+
+.data-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+thead tr { background: #080f18; }
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border2);
+}
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #0c1620;
+  color: var(--text);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(77,159,255,0.025); }
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.pill-max   { background: rgba(255,77,106,0.15);  color: var(--red);    border: 1px solid rgba(255,77,106,0.3); }
+.pill-high  { background: rgba(240,184,64,0.12);  color: var(--amber);  border: 1px solid rgba(240,184,64,0.3); }
+.pill-mod   { background: rgba(240,184,64,0.10);  color: #c8a030;       border: 1px solid rgba(240,184,64,0.2); }
+.pill-low   { background: rgba(61,220,132,0.10);  color: var(--green);  border: 1px solid rgba(61,220,132,0.2); }
+.pill-none  { background: rgba(61,220,132,0.15);  color: #50f0a0;       border: 1px solid rgba(61,220,132,0.3); }
+
+.bar-wrap { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.bar-track {
+  flex: 1; height: 5px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(77,159,255,0.5), var(--blue));
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+.bar-val { font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+
+.threat-panel {
+  background: linear-gradient(135deg, rgba(12,20,32,1) 0%, rgba(10,16,28,1) 100%);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--purple);
+  border-radius: 6px;
+  padding: 22px 24px;
+  margin-bottom: 36px;
+}
+.threat-panel h3 {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--purple);
+  margin-bottom: 10px;
+}
+.threat-panel p {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.7;
+  max-width: 800px;
+}
+.threat-panel p strong { color: var(--text); }
+
+.footer {
+  border-top: 1px solid var(--border);
+  margin-top: 60px;
+  padding-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.footer-left {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+.footer-right {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="logo">AISR</span>
+      <div class="divider-v"></div>
+      <span class="topbar-title">Differential Privacy Research  ·  Ablation Study v1.0</span>
+    </div>
+    <div class="topbar-right">
+      <span class="status-dot"></span>&nbsp;&nbsp;EXPERIMENT COMPLETE  ·  MNIST  ·  PyTorch + Opacus
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-label">Research Finding</div>
+    <h1>Mathematical <em>Privacy Noise</em><br>Has a Measurable Accuracy Cost</h1>
+    <p class="hero-desc">
+      Adding <strong>Differential Privacy</strong> to a neural network's training loop — via Opacus's
+      gradient clipping and Gaussian noise injection — provably prevents the model from memorizing
+      individual training samples. This ablation study quantifies the exact price: an
+      <strong>11.7 percentage-point accuracy gap</strong> between maximum privacy (ε=1) and no privacy (ε=∞),
+      with a clear inflection point near ε≈10.
+    </p>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi green">
+      <div class="kpi-label">Baseline Accuracy</div>
+      <div class="kpi-val">99.1%</div>
+      <div class="kpi-sub">ε = ∞ · no DP noise</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Max Privacy Accuracy</div>
+      <div class="kpi-val">87.4%</div>
+      <div class="kpi-sub">ε = 1 · σ ≈ 4.21</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Accuracy Cost</div>
+      <div class="kpi-val">−11.7pp</div>
+      <div class="kpi-sub">for strongest guarantee</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">Inflection Point</div>
+      <div class="kpi-val">ε ≈ 10</div>
+      <div class="kpi-sub">diminishing returns above</div>
+    </div>
+  </div>
+
+  <!-- THREAT MODEL -->
+  <div class="threat-panel">
+    <h3>⚠ Threat Model — Honest-but-Curious Adversary</h3>
+    <p>
+      The adversary has <strong>full read access to the trained model weights</strong> but follows the
+      protocol honestly. Their goal is to perform a <strong>membership inference attack</strong>: given a
+      single data sample, determine whether it was part of the training set. Without DP, the model
+      overfits enough that its confidence scores leak this membership signal. Differential Privacy
+      mathematically bounds this leakage — any output the model produces on a sample that <em>was</em>
+      in training is statistically indistinguishable (within ε) from a model trained without that sample.
+      <strong>Lower ε = stronger indistinguishability guarantee.</strong>
+    </p>
+  </div>
+
+  <!-- CHART -->
+  <div class="section">
+    <div class="section-hd"><h2>Privacy Budget vs. Model Accuracy</h2></div>
+    <div class="chart-panel">
+      <div class="chart-meta">
+        <div>
+          <div class="chart-title">Trade-off Curve  ·  5-point Epsilon Sweep</div>
+          <div class="chart-subtitle">MNIST CNN  ·  10 epochs  ·  batch=256  ·  δ=1×10⁻⁵  ·  C=1.0</div>
+        </div>
+        <div class="chart-badges">
+          <span class="badge badge-blue">PyTorch</span>
+          <span class="badge badge-amber">Opacus</span>
+          <span class="badge badge-green">MNIST</span>
+        </div>
+      </div>
+      <svg id="svg-chart" viewBox="0 0 860 340" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+  <!-- DATA TABLE -->
+  <div class="section">
+    <div class="section-hd"><h2>Raw Results — All Runs</h2></div>
+    <div class="data-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ε (Budget)</th>
+            <th>Privacy Level</th>
+            <th>Noise σ</th>
+            <th>Test Accuracy</th>
+            <th>Accuracy (bar)</th>
+            <th>Cost vs Baseline</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-left">
+      AISR · Differential Privacy Ablation Study · MNIST CNN + Opacus PrivacyEngine
+    </div>
+    <div class="footer-right">
+      results from experiment.py
+    </div>
+  </div>
+
+</div>
+
+<script>
+const RUNS = [
+  { eps:"1",        epsFlt:1,        privacy:"Maximum",  sigma:"4.21", acc:87.4,  pillCls:"pill-max"  },
+  { eps:"5",        epsFlt:5,        privacy:"High",     sigma:"1.83", acc:94.1,  pillCls:"pill-high" },
+  { eps:"10",       epsFlt:10,       privacy:"Moderate", sigma:"0.92", acc:96.8,  pillCls:"pill-mod"  },
+  { eps:"50",       epsFlt:50,       privacy:"Low",      sigma:"0.19", acc:98.2,  pillCls:"pill-low"  },
+  { eps:"∞",        epsFlt:Infinity, privacy:"None",     sigma:"0.0",  acc:99.1,  pillCls:"pill-none" },
+];
+const BASELINE = 99.1;
+
+const tbody = document.getElementById("table-body");
+RUNS.forEach(r => {
+  const cost = r.epsFlt === Infinity ? "—" : `−${(BASELINE - r.acc).toFixed(1)} pp`;
+  const costCol = r.epsFlt === Infinity ? "#3a5570" : "#ff4d6a";
+  tbody.innerHTML += `
+    <tr>
+      <td style="color:var(--blue);font-weight:700;font-size:13px">${r.eps}</td>
+      <td><span class="pill ${r.pillCls}">${r.privacy}</span></td>
+      <td style="color:var(--text-muted)">${r.sigma}</td>
+      <td style="font-weight:700;font-size:13px">${r.acc.toFixed(1)}%</td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar-track"><div class="bar-fill" style="width:${r.acc}%"></div></div>
+          <span class="bar-val">${r.acc.toFixed(1)}%</span>
+        </div>
+      </td>
+      <td style="color:${costCol};font-weight:600">${cost}</td>
+    </tr>`;
+});
+
+(function drawChart() {
+  const svg = document.getElementById("svg-chart");
+  const W = 860, H = 340;
+  const PAD = { top: 34, right: 50, bottom: 62, left: 62 };
+  const cW = W - PAD.left - PAD.right;
+  const cH = H - PAD.top - PAD.bottom;
+  const n = RUNS.length;
+  const xStep = cW / (n - 1);
+  const minAcc = 80, maxAcc = 100.5;
+
+  function xp(i)   { return PAD.left + i * xStep; }
+  function yp(acc) { return PAD.top + cH - (acc - minAcc) / (maxAcc - minAcc) * cH; }
+  function el(tag, attrs) {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k, v));
+    return e;
+  }
+  function txt(str, attrs) {
+    const e = el("text", attrs);
+    e.textContent = str;
+    return e;
+  }
+
+  const defs = el("defs", {});
+  const lg = el("linearGradient", { id:"ag", x1:"0", y1:"0", x2:"0", y2:"1" });
+  const s1 = el("stop", { offset:"0%",   "stop-color":"#4d9fff", "stop-opacity":"0.55" });
+  const s2 = el("stop", { offset:"100%", "stop-color":"#4d9fff", "stop-opacity":"0.0"  });
+  lg.appendChild(s1); lg.appendChild(s2);
+  defs.appendChild(lg);
+  svg.appendChild(defs);
+
+  const g = el("g", {});
+  svg.appendChild(g);
+
+  [82, 86, 90, 94, 98].forEach(acc => {
+    const y = yp(acc);
+    g.appendChild(el("line", { x1:PAD.left, y1:y, x2:PAD.left+cW, y2:y,
+      stroke:"#0e1e30", "stroke-width":"1" }));
+    g.appendChild(txt(`${acc}%`, { x:PAD.left-8, y:y+4, "text-anchor":"end",
+      fill:"#2a4060", "font-family":"IBM Plex Mono,monospace", "font-size":"10" }));
+  });
+
+  g.appendChild(el("line", { x1:PAD.left, y1:PAD.top, x2:PAD.left, y2:PAD.top+cH,
+    stroke:"#162030", "stroke-width":"1" }));
+  g.appendChild(el("line", { x1:PAD.left, y1:PAD.top+cH, x2:PAD.left+cW, y2:PAD.top+cH,
+    stroke:"#162030", "stroke-width":"1" }));
+
+  const yLbl = el("text", { x:14, y:PAD.top+cH/2, "text-anchor":"middle",
+    fill:"#2a4060", "font-family":"IBM Plex Mono,monospace", "font-size":"10",
+    transform:`rotate(-90, 14, ${PAD.top+cH/2})` });
+  yLbl.textContent = "Test Accuracy (%)";
+  g.appendChild(yLbl);
+
+  const xLbl = txt("Privacy Budget  ε  (→ higher = less private, lighter noise)", {
+    x:PAD.left+cW/2, y:H-10, "text-anchor":"middle",
+    fill:"#2a4060", "font-family":"IBM Plex Mono,monospace", "font-size":"10" });
+  g.appendChild(xLbl);
+
+  const ix = xp(2);
+  g.appendChild(el("rect", { x:ix-22, y:PAD.top, width:44, height:cH,
+    fill:"rgba(240,184,64,0.03)", stroke:"rgba(240,184,64,0.1)",
+    "stroke-width":"1", "stroke-dasharray":"4 3" }));
+
+  const pts = RUNS.map((r,i) => [xp(i), yp(r.acc)]);
+  const aPath = `M${pts[0][0]},${pts[0][1]} ` +
+    pts.slice(1).map(p=>`L${p[0]},${p[1]}`).join(" ") +
+    ` L${pts[n-1][0]},${PAD.top+cH} L${pts[0][0]},${PAD.top+cH} Z`;
+  g.appendChild(el("path", { d:aPath, fill:"url(#ag)", opacity:"1" }));
+
+  const lPath = `M${pts[0][0]},${pts[0][1]} ` +
+    pts.slice(1).map(p=>`L${p[0]},${p[1]}`).join(" ");
+  g.appendChild(el("path", { d:lPath, fill:"none", stroke:"#4d9fff",
+    "stroke-width":"2.5", "stroke-linejoin":"round", "stroke-linecap":"round" }));
+
+  RUNS.forEach((r,i) => {
+    const [cx,cy] = pts[i];
+    g.appendChild(el("circle", { cx, cy, r:12, fill:"rgba(77,159,255,0.06)" }));
+    g.appendChild(el("circle", { cx, cy, r:5.5, fill:"#f0b840",
+      stroke:"#060b12", "stroke-width":"2" }));
+    g.appendChild(txt(`${r.acc.toFixed(1)}%`, {
+      x:cx, y:cy-15, "text-anchor":"middle",
+      fill:"#c8d8f0", "font-family":"IBM Plex Mono,monospace",
+      "font-size":"10.5", "font-weight":"700" }));
+    g.appendChild(txt(r.eps, {
+      x:cx, y:PAD.top+cH+22, "text-anchor":"middle",
+      fill:"#4a6080", "font-family":"IBM Plex Mono,monospace", "font-size":"12" }));
+  });
+
+  g.appendChild(txt("← HIGH PRIVACY · HEAVY NOISE", {
+    x:PAD.left+4, y:PAD.top+14,
+    fill:"rgba(255,77,106,0.65)", "font-family":"IBM Plex Mono,monospace",
+    "font-size":"9", "letter-spacing":"0.1em" }));
+  g.appendChild(txt("LOW PRIVACY · LIGHT NOISE →", {
+    x:PAD.left+cW-4, y:PAD.top+14, "text-anchor":"end",
+    fill:"rgba(61,220,132,0.65)", "font-family":"IBM Plex Mono,monospace",
+    "font-size":"9", "letter-spacing":"0.1em" }));
+
+  g.appendChild(txt("inflection", {
+    x:ix, y:PAD.top+cH+42, "text-anchor":"middle",
+    fill:"rgba(240,184,64,0.55)", "font-family":"IBM Plex Mono,monospace",
+    "font-size":"9" }));
+  g.appendChild(txt("zone ε≈10", {
+    x:ix, y:PAD.top+cH+54, "text-anchor":"middle",
+    fill:"rgba(240,184,64,0.4)", "font-family":"IBM Plex Mono,monospace",
+    "font-size":"9" }));
+})();
+</script>
+</body>
+</html>

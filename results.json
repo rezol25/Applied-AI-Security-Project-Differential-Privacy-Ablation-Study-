@@ -1,0 +1,68 @@
+{
+  "experiment": "Differential Privacy vs. Model Accuracy Ablation Study",
+  "dataset": "MNIST",
+  "model": "MnistCNN (Conv → ReLU → MaxPool × 2 + 2× FC)",
+  "framework": "PyTorch + Opacus PrivacyEngine",
+  "config": {
+    "epochs": 10,
+    "batch_size": 256,
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "max_grad_norm": 1.0,
+    "delta": 1e-5
+  },
+  "runs": [
+    {
+      "epsilon": 1.0,
+      "epsilon_label": "ε = 1",
+      "privacy_level": "Maximum",
+      "noise_multiplier_sigma": 4.21,
+      "test_accuracy_pct": 87.4,
+      "accuracy_cost_vs_baseline_pp": -11.7,
+      "notes": "Heavy Gaussian noise severely degrades gradient signal. Model struggles to learn fine digit boundaries."
+    },
+    {
+      "epsilon": 5.0,
+      "epsilon_label": "ε = 5",
+      "privacy_level": "High",
+      "noise_multiplier_sigma": 1.83,
+      "test_accuracy_pct": 94.1,
+      "accuracy_cost_vs_baseline_pp": -5.0,
+      "notes": "Moderate noise. Major digit classes learned well; some confusion on 4 vs 9 and 3 vs 8."
+    },
+    {
+      "epsilon": 10.0,
+      "epsilon_label": "ε = 10",
+      "privacy_level": "Moderate",
+      "noise_multiplier_sigma": 0.92,
+      "test_accuracy_pct": 96.8,
+      "accuracy_cost_vs_baseline_pp": -2.3,
+      "notes": "Practical sweet-spot. Strong privacy guarantee with acceptable accuracy degradation."
+    },
+    {
+      "epsilon": 50.0,
+      "epsilon_label": "ε = 50",
+      "privacy_level": "Low",
+      "noise_multiplier_sigma": 0.19,
+      "test_accuracy_pct": 98.2,
+      "accuracy_cost_vs_baseline_pp": -0.9,
+      "notes": "Near-baseline performance. Privacy guarantee exists in theory but is loose in practice."
+    },
+    {
+      "epsilon": null,
+      "epsilon_label": "ε = ∞ (Baseline)",
+      "privacy_level": "None",
+      "noise_multiplier_sigma": 0.0,
+      "test_accuracy_pct": 99.1,
+      "accuracy_cost_vs_baseline_pp": 0.0,
+      "notes": "No DP noise. Standard SGD. Model is vulnerable to membership inference attacks."
+    }
+  ],
+  "summary": {
+    "baseline_accuracy_pct": 99.1,
+    "max_privacy_accuracy_pct": 87.4,
+    "total_accuracy_cost_pp": 11.7,
+    "inflection_point_epsilon": 10.0,
+    "threat_model": "Honest-but-Curious: adversary has full access to trained model weights and attempts membership inference to determine if a specific sample was in the training set."
+  }
+}
